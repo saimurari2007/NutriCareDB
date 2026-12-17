@@ -108,7 +108,7 @@ def create_growth_record(db, cleaned: dict) -> int:
     cur = db.execute(
         """
         INSERT INTO growth_records (child_id, recorded_date, weight_kg, height_cm, notes, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id
         """,
         (
             cleaned["child_id"],
@@ -120,6 +120,7 @@ def create_growth_record(db, cleaned: dict) -> int:
             ts,
         ),
     )
+    new_id = cur.fetchone()["id"]
     log_activity(
         db,
         "growth",
@@ -127,7 +128,7 @@ def create_growth_record(db, cleaned: dict) -> int:
         f"Recorded {cleaned['weight_kg']} kg / {cleaned['height_cm']} cm for {cleaned['child_name']} on {cleaned['recorded_date']}",
     )
     db.commit()
-    return cur.lastrowid
+    return new_id
 
 
 def update_growth_record(db, record_id: int, cleaned: dict) -> bool:

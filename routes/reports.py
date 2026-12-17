@@ -123,7 +123,7 @@ def export_summary_csv():
     db = get_db()
     settings = get_settings_dict(db)
     children = list_children(db)
-    growth_count = db.execute("SELECT COUNT(*) FROM growth_records").fetchone()[0]
+    growth_count = db.execute("SELECT COUNT(*) AS cnt FROM growth_records").fetchone()["cnt"]
     inventory_items = list_inventory_items(db)
     low_stock_count = sum(1 for i in inventory_items if i["is_low_stock"])
     rows = [

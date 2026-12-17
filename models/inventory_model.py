@@ -78,7 +78,7 @@ def list_inventory_items(db, search: str = "", category: str = "", status: str =
     elif status == "adequate":
         query += " AND quantity > min_stock"
 
-    query += " ORDER BY (CASE WHEN quantity <= min_stock THEN 0 ELSE 1 END), category ASC, item_name COLLATE NOCASE ASC"
+    query += " ORDER BY (CASE WHEN quantity <= min_stock THEN 0 ELSE 1 END), category ASC, LOWER(item_name) ASC"
     rows = db.execute(query, params).fetchall()
     return [_enrich_item(r) for r in rows]
 
@@ -93,7 +93,7 @@ def create_inventory_item(db, cleaned: dict) -> int:
     cur = db.execute(
         """
         INSERT INTO inventory_items (item_name, category, quantity, unit, min_stock, notes, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id
         """,
         (
             cleaned["item_name"],
@@ -105,7 +105,7 @@ def create_inventory_item(db, cleaned: dict) -> int:
             ts,
         ),
     )
-    item_id = cur.lastrowid
+    item_id = cur.fetchone()["id"]
     db.execute(
         """
         INSERT INTO inventory_logs (item_id, item_name, change_type, delta, previous_qty, new_qty, note, created_at)

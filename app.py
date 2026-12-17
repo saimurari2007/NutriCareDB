@@ -38,8 +38,8 @@ def create_app(test_config=None):
         db = get_db()
         app_settings = get_settings_dict(db)
         low_stock_alert_count = db.execute(
-            "SELECT COUNT(*) FROM inventory_items WHERE quantity <= min_stock"
-        ).fetchone()[0]
+            "SELECT COUNT(*) AS cnt FROM inventory_items WHERE quantity <= min_stock"
+        ).fetchone()["cnt"]
 
         def fmt_date(val):
             return format_display_date(val, app_settings.get("date_format", "DD MMM YYYY"))

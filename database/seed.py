@@ -31,7 +31,7 @@ def ensure_default_settings(db, now_str=None):
     now_str = now_str or _iso_now()
     for key, value in DEFAULT_SETTINGS.items():
         db.execute(
-            "INSERT OR IGNORE INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)",
+            "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING",
             (key, value, now_str),
         )
 
@@ -41,8 +41,8 @@ def seed_demo_data_if_empty(db):
     now_str = _iso_now()
     ensure_default_settings(db, now_str)
 
-    child_count = db.execute("SELECT COUNT(*) FROM children").fetchone()[0]
-    inv_count = db.execute("SELECT COUNT(*) FROM inventory_items").fetchone()[0]
+    child_count = db.execute("SELECT COUNT(*) AS cnt FROM children").fetchone()["cnt"]
+    inv_count = db.execute("SELECT COUNT(*) AS cnt FROM inventory_items").fetchone()["cnt"]
     if child_count > 0 or inv_count > 0:
         db.commit()
         return
@@ -82,11 +82,11 @@ def seed_demo_dataset(db, clear_existing=True):
         cur = db.execute(
             """
             INSERT INTO children (child_code, full_name, dob, sex, caregiver_name, caregiver_relation, contact_phone, notes, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
             """,
             (code, name, dob, sex, caregiver, relation, phone, notes, now_str, now_str),
         )
-        child_ids[code] = cur.lastrowid
+        child_ids[code] = cur.fetchone()["id"]
 
     # Multi-point dated growth measurements for realistic charts
     fictional_growth = [
@@ -157,11 +157,11 @@ def seed_demo_dataset(db, clear_existing=True):
         cur = db.execute(
             """
             INSERT INTO inventory_items (item_name, category, quantity, unit, min_stock, notes, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id
             """,
             (item_name, cat, qty, unit, min_stk, notes, now_str),
         )
-        item_id = cur.lastrowid
+        item_id = cur.fetchone()["id"]
         db.execute(
             """
             INSERT INTO inventory_logs (item_id, item_name, change_type, delta, previous_qty, new_qty, note, created_at)

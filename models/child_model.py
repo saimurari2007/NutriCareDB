@@ -139,7 +139,7 @@ def list_children(db, search: str = "", sex_filter: str = "", bracket_filter: st
         query += " AND c.sex = ?"
         params.append(sex_filter)
 
-    query += " GROUP BY c.id ORDER BY c.full_name COLLATE NOCASE ASC"
+    query += " GROUP BY c.id ORDER BY LOWER(c.full_name) ASC"
     rows = db.execute(query, params).fetchall()
     results = [_enrich_child(r) for r in rows]
 
@@ -162,7 +162,7 @@ def create_child(db, cleaned: dict) -> int:
     cur = db.execute(
         """
         INSERT INTO children (child_code, full_name, dob, sex, caregiver_name, caregiver_relation, contact_phone, notes, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
         """,
         (
             code,
@@ -177,9 +177,10 @@ def create_child(db, cleaned: dict) -> int:
             ts,
         ),
     )
+    new_id = cur.fetchone()["id"]
     log_activity(db, "child", "Registered", f"Added child profile for {cleaned['full_name']} ({code})")
     db.commit()
-    return cur.lastrowid
+    return new_id
 
 
 def update_child(db, child_id: int, cleaned: dict) -> bool:

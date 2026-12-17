@@ -100,7 +100,7 @@ def restore_backup_payload(db, payload: dict) -> tuple[bool, str]:
             cur = db.execute(
                 """
                 INSERT INTO children (child_code, full_name, dob, sex, caregiver_name, caregiver_relation, contact_phone, notes, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 (
                     c["child_code"],
@@ -115,7 +115,7 @@ def restore_backup_payload(db, payload: dict) -> tuple[bool, str]:
                     c.get("updated_at", ts),
                 ),
             )
-            child_id_map[c["id"]] = cur.lastrowid
+            child_id_map[c["id"]] = cur.fetchone()["id"]
 
         for g in payload["growth_records"]:
             mapped_child = child_id_map.get(g["child_id"])
@@ -141,7 +141,7 @@ def restore_backup_payload(db, payload: dict) -> tuple[bool, str]:
             cur = db.execute(
                 """
                 INSERT INTO inventory_items (item_name, category, quantity, unit, min_stock, notes, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id
                 """,
                 (
                     item["item_name"],
@@ -153,7 +153,7 @@ def restore_backup_payload(db, payload: dict) -> tuple[bool, str]:
                     item.get("updated_at", ts),
                 ),
             )
-            item_id_map[item["id"]] = cur.lastrowid
+            item_id_map[item["id"]] = cur.fetchone()["id"]
 
         for log in payload.get("inventory_logs", []):
             mapped_item = item_id_map.get(log.get("item_id"))

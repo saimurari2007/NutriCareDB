@@ -14,7 +14,7 @@ def index():
     db = get_db()
     children = list_children(db)
     recent_measurements = list_growth_records(db)[:6]
-    total_measurements = db.execute("SELECT COUNT(*) FROM growth_records").fetchone()[0]
+    total_measurements = db.execute("SELECT COUNT(*) AS cnt FROM growth_records").fetchone()["cnt"]
     inventory_items = list_inventory_items(db)
     low_stock_items = [item for item in inventory_items if item["is_low_stock"]]
     adequate_stock_count = len(inventory_items) - len(low_stock_items)
